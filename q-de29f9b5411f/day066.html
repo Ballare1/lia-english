@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>오늘 영어 퀴즈</title>
+<style>
+  :root { --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5ea;
+          --blue:#0071e3; --ok:#1a7f37; --okbg:#e8f5ec; --ng:#c62828; --ngbg:#fdecec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#000; --card:#1c1c1e; --ink:#f5f5f7; --sub:#98989d; --line:#38383a;
+            --okbg:#12301c; --ngbg:#3a1414; --ok:#4cc96f; --ng:#ff6b6b; --blue:#2997ff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px 16px 60px; }
+  header { padding-right:90px; }
+  header h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0; color:var(--sub); font-size:14px; }
+  .tabs { display:flex; gap:8px; margin:16px 0 0; }
+  .tab { flex:1; font:inherit; font-size:15px; border:1.5px solid var(--line); background:var(--card); color:var(--ink);
+         border-radius:12px; padding:9px 8px; cursor:pointer; }
+  .tab.on { border-color:var(--blue); color:var(--blue); font-weight:600; }
+  .tab small { color:var(--sub); font-weight:400; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin:14px 0 18px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--blue); transition:width .3s; }
+  .q { background:var(--card); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .q .meta { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  .q .tag { display:inline-block; padding:1px 8px; border-radius:10px; background:var(--line); margin-left:6px; }
+  .q h2 { font-size:17px; margin:0 0 4px; font-weight:600; }
+  .q .ko { color:var(--sub); font-size:14px; margin:0 0 12px; }
+  .opt .oko { display:block; color:var(--sub); font-size:13px; margin-top:2px; }
+  .exp .en { display:block; margin-top:4px; color:var(--sub); }
+  .opt { display:block; width:100%; text-align:left; font:inherit; color:inherit; background:none;
+         border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; margin:8px 0; cursor:pointer; }
+  .opt:hover:not(:disabled) { border-color:var(--blue); }
+  .opt:disabled { cursor:default; }
+  .opt.ok { border-color:var(--ok); background:var(--okbg); }
+  .opt.ng { border-color:var(--ng); background:var(--ngbg); }
+  .exp { display:none; margin-top:10px; padding:12px 14px; border-radius:12px; background:var(--bg); font-size:14px; }
+  .exp b { display:block; margin-bottom:2px; }
+  .q.done .exp { display:block; }
+  .q.wrong { outline:2px solid var(--ng); outline-offset:-2px; }
+  .empty { background:var(--card); border-radius:16px; padding:24px; text-align:center; color:var(--sub); }
+  .result { display:none; background:var(--card); border-radius:16px; padding:20px; text-align:center; }
+  .result .score { font-size:40px; font-weight:700; margin:6px 0; }
+  .result ul { text-align:left; padding-left:18px; color:var(--sub); font-size:14px; }
+  .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .btn { font:inherit; border:0; border-radius:22px; padding:10px 18px; cursor:pointer; background:var(--blue); color:#fff; }
+  .btn.ghost { background:var(--line); color:var(--ink); }
+  .note { font-size:13px; color:var(--sub); margin-top:10px; }
+  .close { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:10;
+           font:inherit; font-size:14px; border:0; border-radius:18px; padding:7px 14px; cursor:pointer;
+           background:var(--card); color:var(--ink); box-shadow:0 1px 6px rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+<button class="close" id="closeTop" aria-label="퀴즈 닫기">✕ 닫기</button>
+<div class="wrap">
+  <header><h1 id="title">🧩 오늘 영어 퀴즈</h1><p id="sub"></p></header>
+  <div class="tabs">
+    <button class="tab on" data-set="today">오늘 퀴즈 <small id="cntToday"></small></button>
+    <button class="tab" data-set="review">지난 오답 풀기 <small id="cntReview"></small></button>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="list"></div>
+  <div class="result" id="result">
+    <div id="resTitle">오늘의 점수</div>
+    <div class="score" id="score"></div>
+    <div id="wrongTitle"></div>
+    <ul id="wrongList"></ul>
+    <div class="btns">
+      <button class="btn" id="send">결과 보내기</button>
+      <button class="btn ghost" id="retry">틀린 문제만 다시 풀기</button>
+      <button class="btn ghost" id="reset">처음부터</button>
+      <button class="btn ghost" id="closeEnd">닫고 돌아가기</button>
+    </div>
+    <div class="note" id="sendNote">결과를 보내면 리아가 틀린 표현을 기록해 다음 수업과 "지난 오답 풀기"에 다시 넣어요.</div>
+  </div>
+</div>
+<script>
+const DATA = {"id": "day066", "day": 66, "date": "2026-12-24", "theme": "시사·경제 + 📰 새 시사", "questions": [{"expr": "consumer sentiment (sours / hits a four-month low)", "tag": "상황 Situation", "q": "A December survey shows UAE shoppers feel more optimistic about the economy, but LG.com sales haven't moved yet. Which line in your weekly note is most accurate?", "q_ko": "12월 설문에서 UAE 소비자들이 경제를 더 낙관적으로 보는 것으로 나왔지만, LG.com 매출은 아직 변화가 없어요. 주간 보고에 가장 정확한 문장은?", "opts": ["Consumer spending has picked up, and it's already showing up in our sales.", "Consumer sentiment has soured, though it hasn't shown up in our sales yet.", "Consumer sentiment has picked up, though it hasn't shown up in our sales yet.", "Consumers' sentiments have picked up, though they haven't shown up in our sales yet."], "a": 2, "why": "설문으로 잰 '체감'이 좋아졌으니 consumer sentiment + picked up이 맞아요. 1번은 실제 지출·매출이 늘었다는 말이라 '매출은 그대로'인 상황과 맞지 않고, soured는 방향이 반대이며, consumers' sentiments는 지표 표현으로 어색해요.", "why_en": "Survey mood = consumer sentiment; it improved, so \"picked up.\""}, {"expr": "supply disruption(s) / on supply concerns", "tag": "용법 Usage", "q": "Port congestion may delay containers arriving in Dammam next month. Which sentence is most natural in your note to HQ?", "q_ko": "항만 혼잡으로 다음 달 담맘에 도착하는 컨테이너가 늦어질 수 있어요. 본사에 보낼 메모에 가장 자연스러운 문장은?", "opts": ["We could see some disruption to container arrivals in Dammam next month.", "We could see some supply disturbance of container arrivals in Dammam next month.", "We could see a shortage of disruption in Dammam next month.", "We could see container arrivals disrupting to Dammam next month."], "a": 0, "why": "disruption to + 대상(disruption to container arrivals)이 자연스러워요. supply disturbance는 어색한 조합이고, a shortage of disruption은 뜻이 안 통하며, disrupting to는 문법이 틀려요.", "why_en": "\"Disruption to ~\" is the natural pattern."}, {"expr": "dovish / hawkish", "tag": "뉘앙스 Nuance", "q": "The Fed chair said the bank \"can afford to be patient,\" and markets scaled back bets on more rate hikes. How do you describe this in your market update?", "q_ko": "연준 의장이 '서두르지 않아도 된다'고 말하자 시장이 추가 금리 인상 베팅을 줄였어요. 시황 업데이트에 어떻게 쓸까요?", "opts": ["The Fed struck a more hawkish tone this week.", "The Fed was very dovish with our treasury team this week.", "The Fed became a dovish this week.", "The Fed struck a more dovish tone this week."], "a": 3, "why": "인상을 서두르지 않겠다는 신호는 '완화적'이라 a more dovish tone이 맞아요. hawkish는 반대 방향이고, 2번은 dovish를 '친절하다'처럼 잘못 썼으며, a dovish는 형용사에 관사만 붙인 틀린 형태예요(사람이면 a dove).", "why_en": "Signalling patience on hikes = a dovish tone."}, {"expr": "price in / be priced in (price out)", "tag": "용법 Usage", "q": "Your manager asks whether the January freight surcharge is already in the Q1 forecast. It is. What do you say?", "q_ko": "팀장님이 1월 운임 할증이 1분기 전망에 이미 들어가 있는지 물어요. 들어가 있어요. 뭐라고 답할까요?", "opts": ["Yes — it's already priced at the Q1 forecast.", "Yes — it's already priced into the Q1 forecast.", "Yes — it's already priced on the Q1 forecast.", "Yes — it's already price-included in the Q1 forecast."], "a": 1, "why": "대상이 뒤에 오면 be priced into ~예요. priced at은 '가격이 ~로 매겨진'이라는 뜻이고, priced on·price-included는 이 뜻으로 쓰지 않아요.", "why_en": "Already reflected in the forecast = \"priced into\" it."}, {"expr": "📰 extend the (trade) truce / a (fragile) truce", "tag": "뉘앙스 Nuance", "q": "You explain to HQ why rare-earth supply risk for H1 has dropped, while making clear it could return later. Which line fits best?", "q_ko": "상반기 희토류 공급 리스크가 왜 줄었는지 본사에 설명하면서, 나중에 다시 커질 수 있다는 점도 분명히 하려고 해요. 가장 잘 맞는 문장은?", "opts": ["The US and China have extended their trade truce, so the risk is lower for now.", "The US and China have signed a permanent truce, so the risk is gone for good.", "The US and China have made their trade truce longer, so the risk is gone for good.", "The US and China have extended their trade truce, so the risk is gone for good."], "a": 0, "why": "truce는 '일단 멈춘' 임시 합의라 extend the trade truce + for now가 맞아요. 2·4번의 gone for good(영원히 사라졌다)은 '나중에 다시 커질 수 있다'는 뜻과 맞지 않아요. 휴전은 영구적이지 않으니 permanent truce도 어울리지 않고, made ~ longer도 어색해요.", "why_en": "A truce is temporary — \"extended … lower for now.\""}, {"expr": "📰 choppy (trading / sessions / demand)", "tag": "상황 Situation", "q": "Weekly LG.com Saudi orders since White Friday: +9%, −7%, +6%, −8%. Which description is most accurate?", "q_ko": "화이트 프라이데이 이후 LG.com 사우디 주간 주문이 +9%, −7%, +6%, −8%로 움직였어요. 가장 정확한 설명은?", "opts": ["Orders have been sliding week to week since White Friday.", "Orders have been steady week to week since White Friday.", "Orders have been choppily rising every week since White Friday.", "Orders have been choppy week to week since White Friday."], "a": 3, "why": "방향 없이 오르내리니 choppy가 맞아요. sliding은 계속 떨어질 때, steady는 거의 변화가 없을 때 쓰고, 3번은 '매주 오른다'는 내용부터 숫자와 맞지 않아요.", "why_en": "Up-down with no clear direction = choppy."}], "review": [{"expr": "temper (expectations / concerns)", "bank_key": "temper (expectations / concerns)", "tag": "상황 Situation", "q": "HQ's 2027 plan assumes 25% growth for LG.com Egypt, even though prices are rising again in January. You think the target is too high. What do you say?", "q_ko": "본사의 2027년 계획은 1월에 가격이 또 오르는데도 LG.com 이집트 25% 성장을 전제로 해요. 목표가 너무 높다고 생각해요. 뭐라고 말할까요?", "opts": ["I'd suggest we temper down the 25% target given the January price increases.", "I'd suggest we tamper with the 25% target given the January price increases.", "I'd suggest we temper our expectations upward given the January price increases.", "I'd suggest we temper our expectations for that 25% target, given the January price increases."], "a": 3, "why": "temper our expectations는 '기대치를 현실적으로 누그러뜨리다'라는 기본 틀이에요. temper down은 잘 쓰지 않아요. tamper with는 '함부로 손대다·조작하다'라 뜻이 달라지고, temper ~ upward는 앞뒤가 안 맞아요.", "why_en": "\"Temper expectations\" = make them more realistic."}, {"expr": "directionally right / directionally correct", "bank_key": "directionally right / directionally correct", "tag": "용법 Usage", "q": "In a budget review, you share a rough estimate of Ramadan media ROI. The exact numbers may move, but you're confident about the overall picture. Which is best?", "q_ko": "예산 검토 회의에서 라마단 미디어 ROI를 대략 추정해 공유해요. 정확한 숫자는 바뀔 수 있지만 큰 그림은 확신해요. 가장 좋은 말은?", "opts": ["These numbers are rough, but they're directly right.", "These numbers are rough, but they're directionally right.", "These numbers are rough, but they're directional correct.", "These numbers are rough, but they're rightly directional."], "a": 1, "why": "directionally right/correct = '세부는 달라도 방향은 맞다'예요. directly right는 '정확히 맞다'라 정반대 느낌이고, directional correct는 부사 자리에 형용사를 써서 틀렸으며, rightly directional은 쓰지 않는 말이에요.", "why_en": "\"Directionally right\" = the broad direction is correct."}, {"expr": "bolster the case for ~", "bank_key": "bolster the case for ~", "tag": "용법 Usage", "q": "Strong Q4 results in Kenya support your proposal to launch LG.com there. Which sentence is most natural?", "q_ko": "케냐 4분기 실적이 좋아서 그곳에 LG.com을 열자는 제안에 힘이 실려요. 가장 자연스러운 문장은?", "opts": ["The Q4 results in Kenya bolster the case for launching LG.com there.", "The Q4 results in Kenya bolster the case to launching LG.com there.", "The Q4 results in Kenya bolster up the case of launching LG.com there.", "The Q4 results in Kenya bolster the case, launching LG.com there."], "a": 0, "why": "bolster the case for + 명사/동명사가 정해진 틀이에요. case to launching은 전치사가 틀렸고, bolster up·case of는 어색하며, 4번은 무엇을 뒷받침하는지 연결이 끊겨요.", "why_en": "Pattern: bolster the case for + -ing/noun."}, {"expr": "(be) skewed by ~ (skewed towards ~)", "bank_key": "(be) skewed by ~ (skewed towards ~)", "tag": "용법 Usage", "q": "December's average order value on LG.com UAE jumped because of one large B2B order for a hotel. How do you warn HQ not to over-read it?", "q_ko": "LG.com UAE의 12월 평균 주문 금액이 호텔 B2B 대량 주문 한 건 때문에 확 뛰었어요. 본사가 과하게 해석하지 않도록 어떻게 말할까요?", "opts": ["December's average order value is skewed with one large hotel order.", "December's average order value is skewing by one large hotel order.", "December's average order value is skewed by one large hotel order.", "December's average order value is skewed from one large hotel order."], "a": 2, "why": "왜곡의 원인은 be skewed by ~예요(치우친 방향은 skewed towards ~). with·from은 이 뜻에 쓰지 않고, is skewing by는 능동·수동이 섞인 틀린 형태예요.", "why_en": "Cause of distortion: \"skewed by ~.\""}]};
+const SETS = { today: DATA.questions, review: DATA.review || [] };
+const KEY = "eng-quiz-" + DATA.id;
+const saved = JSON.parse(localStorage.getItem(KEY) || '{"today":{},"review":{},"sent":{}}');
+let cur = location.hash === "#review" ? "review" : "today", only = null;  // 메일의 "지난 오답 풀기" 링크는 #review
+
+document.getElementById("sub").textContent = `Day ${DATA.day} · ${DATA.theme} · ${DATA.date}`;
+document.getElementById("cntToday").textContent = `(${SETS.today.length})`;
+document.getElementById("cntReview").textContent = `(${SETS.review.length})`;
+
+function save() { localStorage.setItem(KEY, JSON.stringify(saved)); }
+function qs() { return SETS[cur]; }
+function st() { return saved[cur]; }
+
+function render() {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.set === cur));
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  if (!qs().length) {
+    list.innerHTML = '<div class="empty">지난 오답이 없어요 👏<br>틀린 문제가 생기면 여기에서 예문을 바꿔 다시 풀 수 있어요.</div>';
+    document.getElementById("result").style.display = "none";
+    document.getElementById("prog").style.width = "0";
+    return;
+  }
+  qs().forEach((it, i) => {
+    if (only && !only.includes(i)) return;
+    const card = document.createElement("div");
+    card.className = "q";
+    card.innerHTML = `<div class="meta">${i + 1} / ${qs().length}<span class="tag"></span></div>
+      <h2></h2><div class="ko"></div><div class="opts"></div><div class="exp"><b></b><span></span><span class="en"></span><div class="note"></div></div>`;
+    card.querySelector(".tag").textContent = it.tag + (it.from ? ` · ${it.from}` : "");
+    card.querySelector("h2").textContent = it.q;
+    card.querySelector(".ko").textContent = it.q_ko || "";
+    card.querySelector(".exp .en").textContent = it.why_en || "";
+    card.querySelector(".exp span").textContent = it.why;
+    card.querySelector(".exp .note").textContent = "표현: " + it.expr;
+    it.opts.forEach((o, j) => {
+      const b = document.createElement("button");
+      // 보기는 영어만 보여준다 (한국어 번역은 정답을 흘리므로 표시하지 않음 — 2026-10-25 실장님 지시)
+      const en = Array.isArray(o) ? o[0] : o;
+      b.className = "opt"; b.textContent = `${"ABCD"[j]}. ${en}`;
+      b.onclick = () => { st()[i] = j; save(); paint(card, it, i); update(); };
+      card.querySelector(".opts").appendChild(b);
+    });
+    list.appendChild(card);
+    if (st()[i] !== undefined) paint(card, it, i);
+  });
+  update();
+}
+
+function paint(card, it, i) {
+  const pick = st()[i];
+  card.classList.add("done");
+  card.classList.toggle("wrong", pick !== it.a);
+  card.querySelectorAll(".opt").forEach((b, j) => {
+    b.disabled = true;
+    if (j === it.a) b.classList.add("ok");
+    if (j === pick && pick !== it.a) b.classList.add("ng");
+  });
+  card.querySelector(".exp b").textContent = pick === it.a ? "✅ 정답" : `❌ 오답 — 정답은 ${"ABCD"[it.a]}`;
+}
+
+function wrongOf(set) { return SETS[set].map((_, i) => i).filter(i => saved[set][i] !== undefined && saved[set][i] !== SETS[set][i].a); }
+
+function update() {
+  const scope = only || qs().map((_, i) => i);
+  document.getElementById("prog").style.width = (scope.filter(i => st()[i] !== undefined).length / scope.length * 100) + "%";
+  const done = qs().every((_, i) => st()[i] !== undefined);
+  document.getElementById("result").style.display = done ? "block" : "none";
+  if (!done) return;
+  const wrong = wrongOf(cur);
+  document.getElementById("resTitle").textContent = cur === "today" ? "오늘의 점수" : "지난 오답 다시 풀기";
+  document.getElementById("score").textContent = `${qs().length - wrong.length} / ${qs().length}`;
+  document.getElementById("wrongTitle").textContent = wrong.length ? "복습할 표현" : "전부 맞혔어요 👏";
+  document.getElementById("wrongList").innerHTML = "";
+  wrong.forEach(i => { const li = document.createElement("li"); li.textContent = `${i + 1}번 — ${qs()[i].expr}`;
+                       document.getElementById("wrongList").appendChild(li); });
+  document.getElementById("retry").style.display = wrong.length ? "" : "none";
+  document.getElementById("send").textContent = saved.sent[cur] ? "결과 다시 보내기" : "결과 보내기";
+}
+
+// 결과 보내기: 리아가 읽을 수 있는 정해진 형식으로 메일을 만든다 (회사 PC·휴대폰 어디서나 동작)
+function resultText(set) {
+  const w = wrongOf(set);
+  return `[ENG-RESULT] ${DATA.id} ${set} ${SETS[set].length - w.length}/${SETS[set].length} wrong=${w.map(i => i + 1).join(",") || "none"}\n`
+       + w.map(i => `- ${i + 1}. ${SETS[set][i].expr}`).join("\n");
+}
+document.getElementById("send").onclick = () => {
+  const body = resultText(cur);
+  saved.sent[cur] = new Date().toISOString(); save(); update();
+  // 리아 웹(실장님 Mac) 안에서 열렸으면 바로 기록
+  if (location.port === "8765") {
+    // 리아 웹에서 열었으면 메일 없이 바로 기록하고 끝 (실패하면 메일로)
+    fetch("/api/english/result", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: DATA.id, set: cur, answers: saved[cur], text: body }) })
+      .then(r => { if (!r.ok) throw 0; alert("리아에게 결과를 보냈어요 ✓"); })
+      .catch(() => mailResult(body));
+    return;
+  }
+  mailResult(body);
+};
+function mailResult(body) {
+  location.href = "mailto:juslisten@gmail.com?subject=" + encodeURIComponent(`[퀴즈 결과] Day ${DATA.day} (${DATA.date})`)
+                + "&body=" + encodeURIComponent(body + "\n\n(이대로 보내기만 하면 리아가 기록해요)");
+}
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { cur = t.dataset.set; only = null; render(); window.scrollTo(0, 0); });
+document.getElementById("retry").onclick = () => {
+  only = wrongOf(cur); only.forEach(i => delete st()[i]); save(); render(); window.scrollTo(0, 0);
+};
+document.getElementById("reset").onclick = () => { saved[cur] = {}; only = null; save(); render(); window.scrollTo(0, 0); };
+function closeQuiz() {
+  if (window.parent !== window) { window.parent.postMessage('lia-close-viewer', '*'); return; }
+  window.close();
+  setTimeout(() => {
+    if (location.port === "8765") location.href = "/";
+    else if (history.length > 1) history.back();
+    else location.href = "about:blank";
+  }, 300);
+}
+document.getElementById("closeTop").onclick = closeQuiz;
+document.getElementById("closeEnd").onclick = closeQuiz;
+render();
+</script>
+</body>
+</html>
